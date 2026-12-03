@@ -12,6 +12,7 @@ export type CartItem = {
   kitType: string;
   size: string;
   priceInPaise: number;
+  regularPriceInPaise?: number | null;
   imageUrl: string;
   quantity: number;
   trackInventory: boolean;
@@ -43,7 +44,9 @@ export const useCart = create<CartState>()(
                 : nextQty;
             return {
               items: state.items.map((i) =>
-                i.variantId === item.variantId ? { ...i, quantity: capped } : i,
+                i.variantId === item.variantId
+                  ? { ...i, ...item, quantity: capped }
+                  : i,
               ),
             };
           }

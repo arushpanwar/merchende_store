@@ -1,8 +1,36 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { ProductCard } from "@/components/storefront/product-card";
+import type { ProductCategory } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
+
+const HOME_CATEGORIES: {
+  value: ProductCategory;
+  title: string;
+  description: string;
+}[] = [
+  {
+    value: "CLUB",
+    title: "Club",
+    description: "Home, away, third, and special editions from top European clubs.",
+  },
+  {
+    value: "COUNTRY",
+    title: "Country",
+    description: "National team jerseys in match-day silhouettes.",
+  },
+  {
+    value: "SALE",
+    title: "Sale",
+    description: "Discounted kits and seasonal price drops.",
+  },
+  {
+    value: "JACKETS",
+    title: "Jackets",
+    description: "Training tops, track jackets, and pitch-side layers.",
+  },
+];
 
 export default async function HomePage() {
   const featured = await prisma.product.findMany({
@@ -49,6 +77,41 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <section className="mx-auto max-w-6xl px-4 pt-16 pb-4 sm:px-6">
+        <div className="mb-8 flex items-end justify-between gap-4">
+          <div>
+            <h2 className="font-display text-4xl tracking-wide text-ink">
+              Shop by category
+            </h2>
+            <p className="mt-2 text-muted">
+              Club kits, country jerseys, jackets, and current markdowns.
+            </p>
+          </div>
+          <Link href="/shop" className="text-sm text-pitch hover:underline">
+            Browse all
+          </Link>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {HOME_CATEGORIES.map((cat) => (
+            <Link
+              key={cat.value}
+              href={`/shop?category=${cat.value}`}
+              className="group flex flex-col justify-between border border-line bg-fog p-6 transition hover:border-pitch hover:bg-mist/50"
+            >
+              <div>
+                <p className="font-display text-3xl tracking-wide text-ink group-hover:text-pitch">
+                  {cat.title}
+                </p>
+                <p className="mt-2 text-sm text-muted">{cat.description}</p>
+              </div>
+              <span className="mt-6 text-xs uppercase tracking-wider text-pitch">
+                Explore {cat.title} →
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <section className="jersey-grid mx-auto max-w-6xl px-4 py-20 sm:px-6">
         <div className="mb-10 flex items-end justify-between gap-4">
           <div>
@@ -70,8 +133,11 @@ export default async function HomePage() {
               slug={p.slug}
               name={p.name}
               club={p.club}
+              category={p.category}
               kitType={p.kitType}
+              jerseyType={p.jerseyType}
               priceInPaise={p.priceInPaise}
+              discountedPriceInPaise={p.discountedPriceInPaise}
               imageUrl={p.imageUrl}
             />
           ))}

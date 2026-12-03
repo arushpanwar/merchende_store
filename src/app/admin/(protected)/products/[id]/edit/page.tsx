@@ -33,9 +33,15 @@ export default async function EditProductPage({
             name: product.name,
             slug: product.slug,
             club: product.club,
+            category: product.category,
             kitType: product.kitType,
+            jerseyType: product.jerseyType ?? "",
             description: product.description,
             priceInRupees: String(product.priceInPaise / 100),
+            discountedPriceInRupees:
+              product.discountedPriceInPaise != null
+                ? String(product.discountedPriceInPaise / 100)
+                : "",
             imageUrl: product.imageUrl,
             trackInventory: product.trackInventory,
             active: product.active,

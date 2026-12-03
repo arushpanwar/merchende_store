@@ -4,7 +4,7 @@ import { z } from "zod";
 import Razorpay from "razorpay";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { shippingFor } from "@/lib/money";
+import { effectivePricePaise, shippingFor } from "@/lib/money";
 import { generateOrderNumber } from "@/lib/orders";
 
 const bodySchema = z.object({
@@ -64,12 +64,16 @@ export async function POST(req: Request) {
           `Not enough stock for ${variant.product.name} (${variant.size}).`,
         );
       }
-      return { item, variant };
+      const unitPriceInPaise = effectivePricePaise(
+        variant.product.priceInPaise,
+        variant.product.discountedPriceInPaise,
+      );
+      return { item, variant, unitPriceInPaise };
     });
 
     const subtotalInPaise = lineItems.reduce(
-      (sum, { item, variant }) =>
-        sum + variant.product.priceInPaise * item.quantity,
+      (sum, { item, unitPriceInPaise }) =>
+        sum + unitPriceInPaise * item.quantity,
       0,
     );
     const shippingInPaise = shippingFor(data.paymentMethod);
@@ -148,7 +152,7 @@ export async function POST(req: Request) {
           shippingState: data.shipping.state,
           shippingPincode: data.shipping.pincode,
           items: {
-            create: lineItems.map(({ item, variant }) => ({
+            create: lineItems.map(({ item, variant, unitPriceInPaise }) => ({
               productId: variant.productId,
               variantId: variant.id,
               productName: variant.product.name,
@@ -156,7 +160,7 @@ export async function POST(req: Request) {
               kitType: variant.product.kitType,
               size: variant.size,
               quantity: item.quantity,
-              unitPriceInPaise: variant.product.priceInPaise,
+              unitPriceInPaise,
             })),
           },
         },

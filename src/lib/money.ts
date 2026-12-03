@@ -7,6 +7,27 @@ export function formatINR(paise: number): string {
   }).format(rupees);
 }
 
+export function hasActiveDiscount(
+  priceInPaise: number,
+  discountedPriceInPaise: number | null | undefined,
+): boolean {
+  return (
+    typeof discountedPriceInPaise === "number" &&
+    Number.isFinite(discountedPriceInPaise) &&
+    discountedPriceInPaise > 0 &&
+    discountedPriceInPaise < priceInPaise
+  );
+}
+
+export function effectivePricePaise(
+  priceInPaise: number,
+  discountedPriceInPaise: number | null | undefined,
+): number {
+  return hasActiveDiscount(priceInPaise, discountedPriceInPaise)
+    ? discountedPriceInPaise!
+    : priceInPaise;
+}
+
 export const COD_SHIPPING_PAISE = 7000;
 export const PREPAID_SHIPPING_PAISE = 0;
 

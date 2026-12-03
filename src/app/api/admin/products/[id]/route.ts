@@ -4,23 +4,44 @@ import { prisma } from "@/lib/prisma";
 import { requireAdminApi } from "@/lib/admin-api";
 import { ALL_SIZES } from "@/lib/kit";
 
-const schema = z.object({
-  name: z.string().min(1),
-  slug: z.string().min(1),
-  club: z.string().min(1),
-  kitType: z.enum(["HOME", "AWAY", "THIRD", "SPECIAL"]),
-  description: z.string().min(1),
-  priceInPaise: z.number().int().positive(),
-  imageUrl: z.string().min(1),
-  trackInventory: z.boolean(),
-  active: z.boolean(),
-  variants: z.array(
-    z.object({
-      size: z.enum(["XS", "S", "M", "L", "XL", "XXL"]),
-      stock: z.number().int().min(0),
-    }),
-  ),
-});
+const schema = z
+  .object({
+    name: z.string().min(1),
+    slug: z.string().min(1),
+    club: z.string().min(1),
+    category: z.enum(["CLUB", "COUNTRY", "SALE", "JACKETS"]).default("CLUB"),
+    kitType: z.enum(["HOME", "AWAY", "THIRD", "SPECIAL"]),
+    jerseyType: z
+      .enum(["PLAYER_VERSION", "MASTER_VERSION", "FAN_VERSION"])
+      .nullable()
+      .optional(),
+    description: z.string().min(1),
+    priceInPaise: z.number().int().positive("Price must be greater than 0"),
+    discountedPriceInPaise: z
+      .number()
+      .int()
+      .positive("Discounted price must be greater than 0")
+      .nullable()
+      .optional(),
+    imageUrl: z.string().min(1),
+    trackInventory: z.boolean(),
+    active: z.boolean(),
+    variants: z.array(
+      z.object({
+        size: z.enum(["XS", "S", "M", "L", "XL", "XXL"]),
+        stock: z.number().int().min(0),
+      }),
+    ),
+  })
+  .refine(
+    (data) =>
+      data.discountedPriceInPaise == null ||
+      data.discountedPriceInPaise < data.priceInPaise,
+    {
+      message: "Discounted price must be lower than regular price",
+      path: ["discountedPriceInPaise"],
+    },
+  );
 
 export async function PUT(
   req: Request,
@@ -39,9 +60,12 @@ export async function PUT(
           name: data.name,
           slug: data.slug,
           club: data.club,
+          category: data.category,
           kitType: data.kitType,
+          jerseyType: data.jerseyType ?? null,
           description: data.description,
           priceInPaise: data.priceInPaise,
+          discountedPriceInPaise: data.discountedPriceInPaise ?? null,
           imageUrl: data.imageUrl,
           trackInventory: data.trackInventory,
           active: data.active,
@@ -71,7 +95,11 @@ export async function PUT(
     return NextResponse.json({ id });
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : "Update failed";
+      err instanceof z.ZodError
+        ? err.issues[0]?.message ?? "Invalid"
+        : err instanceof Error
+          ? err.message
+          : "Update failed";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }

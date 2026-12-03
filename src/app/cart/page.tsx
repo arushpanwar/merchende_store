@@ -56,9 +56,17 @@ export default function CartPage() {
                     Size {item.size} · {item.club}
                   </p>
                 </div>
-                <p className="text-sm font-medium">
-                  {formatINR(item.priceInPaise * item.quantity)}
-                </p>
+                <div className="text-right">
+                  <p className="text-sm font-medium">
+                    {formatINR(item.priceInPaise * item.quantity)}
+                  </p>
+                  {item.regularPriceInPaise &&
+                  item.regularPriceInPaise > item.priceInPaise ? (
+                    <p className="text-xs text-muted line-through">
+                      {formatINR(item.regularPriceInPaise * item.quantity)}
+                    </p>
+                  ) : null}
+                </div>
               </div>
               <div className="flex items-center gap-3">
                 <label className="text-xs text-muted">Qty</label>

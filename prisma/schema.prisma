@@ -14,6 +14,19 @@ enum KitType {
   SPECIAL
 }
 
+enum ProductCategory {
+  CLUB
+  COUNTRY
+  SALE
+  JACKETS
+}
+
+enum JerseyType {
+  PLAYER_VERSION
+  MASTER_VERSION
+  FAN_VERSION
+}
+
 enum Size {
   XS
   S
@@ -101,20 +114,23 @@ model Admin {
 }
 
 model Product {
-  id             String           @id @default(cuid())
-  slug           String           @unique
-  name           String
-  club           String
-  kitType        KitType
-  description    String           @db.Text
-  priceInPaise   Int
-  imageUrl       String
-  trackInventory Boolean          @default(true)
-  active         Boolean          @default(true)
-  variants       ProductVariant[]
-  orderItems     OrderItem[]
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  id                     String           @id @default(cuid())
+  slug                   String           @unique
+  name                   String
+  club                   String
+  category               ProductCategory  @default(CLUB)
+  kitType                KitType
+  jerseyType             JerseyType?
+  description            String           @db.Text
+  priceInPaise           Int
+  discountedPriceInPaise Int?
+  imageUrl               String
+  trackInventory         Boolean          @default(true)
+  active                 Boolean          @default(true)
+  variants               ProductVariant[]
+  orderItems             OrderItem[]
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
 }
 
 model ProductVariant {
