@@ -17,6 +17,7 @@ type Props = {
   club: string;
   kitType: string;
   priceInPaise: number;
+  regularPriceInPaise?: number | null;
   imageUrl: string;
   trackInventory: boolean;
   variants: Variant[];
@@ -29,6 +30,7 @@ export function AddToCart({
   club,
   kitType,
   priceInPaise,
+  regularPriceInPaise,
   imageUrl,
   trackInventory,
   variants,
@@ -53,6 +55,7 @@ export function AddToCart({
       kitType,
       size: selected.size,
       priceInPaise,
+      regularPriceInPaise: regularPriceInPaise ?? null,
       imageUrl,
       trackInventory,
       maxStock: trackInventory ? selected.stock : null,

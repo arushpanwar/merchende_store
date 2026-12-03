@@ -1,14 +1,17 @@
 import Link from "next/link";
-import { formatINR } from "@/lib/money";
-import { kitLabel } from "@/lib/kit";
-import type { KitType } from "@prisma/client";
+import { effectivePricePaise, formatINR, hasActiveDiscount } from "@/lib/money";
+import { categoryLabel, jerseyTypeLabel, kitLabel } from "@/lib/kit";
+import type { JerseyType, KitType, ProductCategory } from "@prisma/client";
 
 type Props = {
   slug: string;
   name: string;
   club: string;
+  category: ProductCategory;
   kitType: KitType;
+  jerseyType?: JerseyType | null;
   priceInPaise: number;
+  discountedPriceInPaise?: number | null;
   imageUrl: string;
 };
 
@@ -16,10 +19,16 @@ export function ProductCard({
   slug,
   name,
   club,
+  category,
   kitType,
+  jerseyType,
   priceInPaise,
+  discountedPriceInPaise,
   imageUrl,
 }: Props) {
+  const discounted = hasActiveDiscount(priceInPaise, discountedPriceInPaise);
+  const displayPrice = effectivePricePaise(priceInPaise, discountedPriceInPaise);
+
   return (
     <Link
       href={`/product/${slug}`}
@@ -38,7 +47,24 @@ export function ProductCard({
           {club} · {kitLabel(kitType)}
         </p>
         <h3 className="font-medium text-ink group-hover:text-pitch">{name}</h3>
-        <p className="text-sm text-ink">{formatINR(priceInPaise)}</p>
+        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+          <span className="border border-line px-1.5 py-0.5 text-[11px] text-muted">
+            {categoryLabel(category)}
+          </span>
+          {jerseyType ? (
+            <span className="border border-line px-1.5 py-0.5 text-[11px] text-muted">
+              {jerseyTypeLabel(jerseyType)}
+            </span>
+          ) : null}
+        </div>
+        <div className="flex items-baseline gap-2 pt-0.5 text-sm">
+          <span className="font-medium text-ink">{formatINR(displayPrice)}</span>
+          {discounted ? (
+            <span className="text-xs text-muted line-through">
+              {formatINR(priceInPaise)}
+            </span>
+          ) : null}
+        </div>
       </div>
     </Link>
   );

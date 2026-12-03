@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { formatINR } from "@/lib/money";
-import { kitLabel } from "@/lib/kit";
+import { effectivePricePaise, formatINR, hasActiveDiscount } from "@/lib/money";
+import { categoryLabel, jerseyTypeLabel, kitLabel } from "@/lib/kit";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +27,7 @@ export default async function AdminProductsPage() {
           <thead className="border-b border-line text-muted">
             <tr>
               <th className="px-4 py-3 font-medium">Product</th>
+              <th className="px-4 py-3 font-medium">Category / Version</th>
               <th className="px-4 py-3 font-medium">Price</th>
               <th className="px-4 py-3 font-medium">Inventory</th>
               <th className="px-4 py-3 font-medium">Active</th>
@@ -44,7 +45,34 @@ export default async function AdminProductsPage() {
                       {p.club} · {kitLabel(p.kitType)}
                     </p>
                   </td>
-                  <td className="px-4 py-3">{formatINR(p.priceInPaise)}</td>
+                  <td className="px-4 py-3">
+                    <p>{categoryLabel(p.category)}</p>
+                    <p className="text-xs text-muted">
+                      {p.jerseyType ? jerseyTypeLabel(p.jerseyType) : "—"}
+                    </p>
+                  </td>
+                  <td className="px-4 py-3">
+                    {hasActiveDiscount(
+                      p.priceInPaise,
+                      p.discountedPriceInPaise,
+                    ) ? (
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-medium">
+                          {formatINR(
+                            effectivePricePaise(
+                              p.priceInPaise,
+                              p.discountedPriceInPaise,
+                            ),
+                          )}
+                        </span>
+                        <span className="text-xs text-muted line-through">
+                          {formatINR(p.priceInPaise)}
+                        </span>
+                      </div>
+                    ) : (
+                      formatINR(p.priceInPaise)
+                    )}
+                  </td>
                   <td className="px-4 py-3">
                     {p.trackInventory ? `${stock} units` : "Not tracked"}
                   </td>

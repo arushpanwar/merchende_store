@@ -2,8 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import type { KitType, Size } from "@prisma/client";
-import { ALL_SIZES } from "@/lib/kit";
+import type {
+  JerseyType,
+  KitType,
+  ProductCategory,
+  Size,
+} from "@prisma/client";
+import {
+  ALL_CATEGORIES,
+  ALL_JERSEY_TYPES,
+  ALL_SIZES,
+  categoryLabel,
+  jerseyTypeLabel,
+  kitLabel,
+} from "@/lib/kit";
 
 type VariantInput = { size: Size; stock: number; sku?: string };
 
@@ -14,9 +26,12 @@ type Props = {
     name: string;
     slug: string;
     club: string;
+    category: ProductCategory;
     kitType: KitType;
+    jerseyType: JerseyType | "";
     description: string;
     priceInRupees: string;
+    discountedPriceInRupees: string;
     imageUrl: string;
     trackInventory: boolean;
     active: boolean;
@@ -50,9 +65,12 @@ export function ProductForm({ mode, productId, initial }: Props) {
       name: "",
       slug: "",
       club: "",
+      category: "CLUB" as ProductCategory,
       kitType: "HOME" as KitType,
+      jerseyType: "" as JerseyType | "",
       description: "",
       priceInRupees: "",
+      discountedPriceInRupees: "",
       imageUrl: PLACEHOLDER_IMAGE,
       trackInventory: true,
       active: true,
@@ -101,15 +119,41 @@ export function ProductForm({ mode, productId, initial }: Props) {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
     setError(null);
+
+    const regularRupees = Number(form.priceInRupees);
+    if (!Number.isFinite(regularRupees) || regularRupees <= 0) {
+      setError("Regular price must be greater than 0.");
+      return;
+    }
+    const priceInPaise = Math.round(regularRupees * 100);
+
+    let discountedPriceInPaise: number | null = null;
+    const rawDiscount = form.discountedPriceInRupees.trim();
+    if (rawDiscount !== "") {
+      const discountRupees = Number(rawDiscount);
+      if (!Number.isFinite(discountRupees) || discountRupees <= 0) {
+        setError("Discounted price must be greater than 0 or left blank.");
+        return;
+      }
+      discountedPriceInPaise = Math.round(discountRupees * 100);
+      if (discountedPriceInPaise >= priceInPaise) {
+        setError("Discounted price must be lower than regular price.");
+        return;
+      }
+    }
+
+    setLoading(true);
     const payload = {
       name: form.name,
       slug: form.slug,
       club: form.club,
+      category: form.category,
       kitType: form.kitType,
+      jerseyType: form.jerseyType || null,
       description: form.description,
-      priceInPaise: Math.round(Number(form.priceInRupees) * 100),
+      priceInPaise,
+      discountedPriceInPaise,
       imageUrl: form.imageUrl.trim() || PLACEHOLDER_IMAGE,
       trackInventory: form.trackInventory,
       active: form.active,
@@ -256,34 +300,95 @@ export function ProductForm({ mode, productId, initial }: Props) {
         </div>
       </fieldset>
 
-      <label className="block text-sm">
-        <span className="text-muted">Kit type</span>
-        <select
-          value={form.kitType}
-          onChange={(e) =>
-            setForm({ ...form, kitType: e.target.value as KitType })
-          }
-          className="mt-1 w-full border border-line bg-fog px-3 py-2"
-        >
-          {(["HOME", "AWAY", "THIRD", "SPECIAL"] as KitType[]).map((k) => (
-            <option key={k} value={k}>
-              {k}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="block text-sm">
-        <span className="text-muted">Price (INR)</span>
-        <input
-          type="number"
-          min={1}
-          step={1}
-          value={form.priceInRupees}
-          onChange={(e) => setForm({ ...form, priceInRupees: e.target.value })}
-          className="mt-1 w-full border border-line bg-fog px-3 py-2"
-          required
-        />
-      </label>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <label className="block text-sm">
+          <span className="text-muted">Category</span>
+          <select
+            value={form.category}
+            onChange={(e) => {
+              const nextCategory = e.target.value as ProductCategory;
+              setForm((f) => ({
+                ...f,
+                category: nextCategory,
+                jerseyType: nextCategory === "JACKETS" ? "" : f.jerseyType,
+              }));
+            }}
+            className="mt-1 w-full border border-line bg-fog px-3 py-2"
+          >
+            {ALL_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {categoryLabel(c)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm">
+          <span className="text-muted">Kit type</span>
+          <select
+            value={form.kitType}
+            onChange={(e) =>
+              setForm({ ...form, kitType: e.target.value as KitType })
+            }
+            className="mt-1 w-full border border-line bg-fog px-3 py-2"
+          >
+            {(["HOME", "AWAY", "THIRD", "SPECIAL"] as KitType[]).map((k) => (
+              <option key={k} value={k}>
+                {kitLabel(k)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm">
+          <span className="text-muted">Jersey version (optional)</span>
+          <select
+            value={form.jerseyType}
+            onChange={(e) =>
+              setForm({
+                ...form,
+                jerseyType: e.target.value as JerseyType | "",
+              })
+            }
+            className="mt-1 w-full border border-line bg-fog px-3 py-2"
+          >
+            <option value="">None (e.g. Jackets)</option>
+            {ALL_JERSEY_TYPES.map((jt) => (
+              <option key={jt} value={jt}>
+                {jerseyTypeLabel(jt)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-sm">
+          <span className="text-muted">Regular price / MRP (INR)</span>
+          <input
+            type="number"
+            min={1}
+            step={1}
+            value={form.priceInRupees}
+            onChange={(e) =>
+              setForm({ ...form, priceInRupees: e.target.value })
+            }
+            className="mt-1 w-full border border-line bg-fog px-3 py-2"
+            required
+          />
+        </label>
+        <label className="block text-sm">
+          <span className="text-muted">Discounted price (INR, optional)</span>
+          <input
+            type="number"
+            min={1}
+            step={1}
+            value={form.discountedPriceInRupees}
+            onChange={(e) =>
+              setForm({ ...form, discountedPriceInRupees: e.target.value })
+            }
+            placeholder="Leave blank for no discount"
+            className="mt-1 w-full border border-line bg-fog px-3 py-2"
+          />
+        </label>
+      </div>
       <label className="block text-sm">
         <span className="text-muted">Description</span>
         <textarea

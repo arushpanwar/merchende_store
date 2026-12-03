@@ -24,7 +24,27 @@ export function SiteFooter() {
           <ul className="space-y-2 text-mist/80">
             <li>
               <Link href="/shop" className="hover:text-fog">
-                All kits
+                All products
+              </Link>
+            </li>
+            <li>
+              <Link href="/shop?category=CLUB" className="hover:text-fog">
+                Club
+              </Link>
+            </li>
+            <li>
+              <Link href="/shop?category=COUNTRY" className="hover:text-fog">
+                Country
+              </Link>
+            </li>
+            <li>
+              <Link href="/shop?category=SALE" className="hover:text-fog">
+                Sale
+              </Link>
+            </li>
+            <li>
+              <Link href="/shop?category=JACKETS" className="hover:text-fog">
+                Jackets
               </Link>
             </li>
             <li>

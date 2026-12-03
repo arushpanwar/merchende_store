@@ -69,9 +69,28 @@ See `.env.example`.
 - `npm run dev` — development server
 - `npm run build` / `npm start` — production (`build` runs `prisma migrate deploy` then `next build`, so Vercel deploys apply pending migrations when `DATABASE_URL` is set)
 - `npm run db:seed` — re-seed admin + sample kits
+- `npm run db:seed:clubs` — idempotently upsert 72 kits (18 top European clubs × Home/Away/Third/Special) as `Club` / `Fan Version` at ₹799 discounted (₹1,499 MRP), active, inventory not tracked, without touching orders or admin users
 - `npx prisma studio` — browse DB
 
 **First prod deploy:** if the DB is empty and the app errors on missing tables (e.g. `Product`), either redeploy after this build script is on `main`, or run once manually: `npx prisma migrate deploy` (and optionally `npm run db:seed`) against prod `DATABASE_URL`.
+
+### Seeding European club kits in production
+
+After the schema migration has been applied (automatically on Vercel deploy, or via `npx prisma migrate deploy`), run the idempotent club-kit seed script against your production `DATABASE_URL`:
+
+**Bash / macOS / Linux:**
+
+```bash
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DB?sslmode=require" npm run db:seed:clubs
+```
+
+**Windows PowerShell:**
+
+```powershell
+$env:DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/DB?sslmode=require"; npm run db:seed:clubs; Remove-Item Env:DATABASE_URL
+```
+
+Re-running the script is safe: it upserts by `slug`, preserves existing custom `imageUrl` values on already-created kits, and leaves orders and admin users untouched.
 
 ## Local notes
 

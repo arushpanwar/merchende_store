@@ -1,4 +1,11 @@
-import { PrismaClient, KitType, Size } from "@prisma/client";
+import "dotenv/config";
+import {
+  PrismaClient,
+  JerseyType,
+  KitType,
+  ProductCategory,
+  Size,
+} from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
@@ -9,9 +16,12 @@ type SeedProduct = {
   slug: string;
   name: string;
   club: string;
+  category?: ProductCategory;
   kitType: KitType;
+  jerseyType?: JerseyType | null;
   description: string;
   priceInPaise: number;
+  discountedPriceInPaise?: number | null;
   imageUrl: string;
   trackInventory: boolean;
   stockBySize?: Partial<Record<Size, number>>;
@@ -128,9 +138,12 @@ async function main() {
       update: {
         name: p.name,
         club: p.club,
+        category: p.category ?? "CLUB",
         kitType: p.kitType,
+        jerseyType: p.jerseyType ?? "FAN_VERSION",
         description: p.description,
         priceInPaise: p.priceInPaise,
+        discountedPriceInPaise: p.discountedPriceInPaise ?? null,
         imageUrl: p.imageUrl,
         trackInventory: p.trackInventory,
         active: true,
@@ -139,9 +152,12 @@ async function main() {
         slug: p.slug,
         name: p.name,
         club: p.club,
+        category: p.category ?? "CLUB",
         kitType: p.kitType,
+        jerseyType: p.jerseyType ?? "FAN_VERSION",
         description: p.description,
         priceInPaise: p.priceInPaise,
+        discountedPriceInPaise: p.discountedPriceInPaise ?? null,
         imageUrl: p.imageUrl,
         trackInventory: p.trackInventory,
         active: true,

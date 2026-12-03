@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { formatINR } from "@/lib/money";
-import { kitLabel } from "@/lib/kit";
+import { effectivePricePaise, formatINR, hasActiveDiscount } from "@/lib/money";
+import { categoryLabel, jerseyTypeLabel, kitLabel } from "@/lib/kit";
 import { AddToCart } from "@/components/storefront/add-to-cart";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +30,15 @@ export default async function ProductPage({
 
   if (!product || !product.active) notFound();
 
+  const discounted = hasActiveDiscount(
+    product.priceInPaise,
+    product.discountedPriceInPaise,
+  );
+  const activePrice = effectivePricePaise(
+    product.priceInPaise,
+    product.discountedPriceInPaise,
+  );
+
   return (
     <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 lg:grid-cols-2 sm:px-6">
       <div className="aspect-[4/5] overflow-hidden bg-mist">
@@ -50,9 +59,32 @@ export default async function ProductPage({
         <h1 className="mt-2 font-display text-5xl tracking-wide text-ink">
           {product.name}
         </h1>
-        <p className="mt-4 text-2xl text-ink">
-          {formatINR(product.priceInPaise)}
-        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Link
+            href={`/shop?category=${product.category}`}
+            className="border border-line px-2.5 py-1 text-xs text-muted transition hover:border-pitch hover:text-pitch"
+          >
+            {categoryLabel(product.category)}
+          </Link>
+          {product.jerseyType ? (
+            <Link
+              href={`/shop?jerseyType=${product.jerseyType}`}
+              className="border border-line px-2.5 py-1 text-xs text-muted transition hover:border-pitch hover:text-pitch"
+            >
+              {jerseyTypeLabel(product.jerseyType)}
+            </Link>
+          ) : null}
+        </div>
+        <div className="mt-4 flex items-baseline gap-3">
+          <p className="text-2xl font-medium text-ink">
+            {formatINR(activePrice)}
+          </p>
+          {discounted ? (
+            <p className="text-lg text-muted line-through">
+              {formatINR(product.priceInPaise)}
+            </p>
+          ) : null}
+        </div>
         <p className="mt-6 max-w-prose text-muted leading-relaxed">
           {product.description}
         </p>
@@ -62,7 +94,8 @@ export default async function ProductPage({
           name={product.name}
           club={product.club}
           kitType={product.kitType}
-          priceInPaise={product.priceInPaise}
+          priceInPaise={activePrice}
+          regularPriceInPaise={discounted ? product.priceInPaise : null}
           imageUrl={product.imageUrl}
           trackInventory={product.trackInventory}
           variants={product.variants.map((v) => ({
